@@ -7,9 +7,14 @@ This library includes a Debug Console that can optionally be used.
 However without a Look and feel this may look bad and zooming may not work.
 We personally use FlatLaf, which works great when used with the Debug Console.
 
-## How to use with Gradle:
+## How to use
 
-Coming Soon
+Available on [Maven Central](https://central.sonatype.com/artifact/org.capturecoop/legiblelogger)
+
+Gradle:
+````
+implementation("org.capturecoop:legiblelogger:{version}")
+````
 
 ## Setup in code
 
