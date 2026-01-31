@@ -1,20 +1,16 @@
-package org.capturecoop.cclogger
+package org.capturecoop.legiblelogger
 
 import org.apache.commons.lang3.exception.ExceptionUtils
 import org.apache.commons.text.StringEscapeUtils
-import org.capturecoop.ccutils.utils.CCStringUtils
 import java.io.File
-import java.io.FileNotFoundException
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Paths
 import java.nio.file.StandardOpenOption
 import java.time.LocalDateTime
-import javax.imageio.ImageIO
 
-class CCLogger {
+class LegibleLogger {
     companion object {
-        val icon = ImageIO.read(CCDebugConsole::class.java.getResource("/org/capturecoop/cclogger/resources/console.png")) ?: throw FileNotFoundException("console.png not found!")
         val tabSpaces = 4
         var enabled = false
         var paused = false
@@ -28,43 +24,43 @@ class CCLogger {
                 field = value
                 refreshPreFileMessages()
             }
-        private val MAX_LEVEL_LENGTH = CCLogLevel.WARNING.toString().length
+        private val MAX_LEVEL_LENGTH = LegibleLogLevel.WARNING.toString().length
         private val preFileMessages = ArrayList<String>() //These are printed but not written right away
-        private val pausedMessages = ArrayList<CCLogMessage>() //These need to be constructed once ready
+        private val pausedMessages = ArrayList<LegibleLogMessage>() //These need to be constructed once ready
         var logFormat = "[%hour%:%minute%:%second%:%ms%] [%level%]%levelspace% [%filename%.%method%:%line%]: %message%"
         var htmlLog = ""
         var gitHubCodePathURL: String? = null //Example: https://github.com/CaptureCoop/SnipSniper/tree/<HASH HERE>/src/main/java/"
         var gitHubCodeClassPath: String? = null //Example: org.snipsniper -> If set only messages that contain this classpath get the @ link
-        private var console: CCDebugConsole? = null
-        private const val THIS_CLASSPATH = "org.capturecoop.cclogger.CCLogger"
+        private var console: LegibleConsole? = null
+        private const val THIS_CLASSPATH = "org.capturecoop.legiblelogger.LegibleLogger"
 
-        var filter = CCLogFilter.INFO
+        var filter = LegibleLogFilter.INFO
 
-        fun info(message: Any?) = log(message, CCLogLevel.INFO)
-        fun warn(message: Any?) = log(message, CCLogLevel.WARNING)
-        fun error(message: Any?) = log(message, CCLogLevel.ERROR)
-        fun debug(message: Any?) = log(message, CCLogLevel.DEBUG)
+        fun info(message: Any?) = log(message, LegibleLogLevel.INFO)
+        fun warn(message: Any?) = log(message, LegibleLogLevel.WARNING)
+        fun error(message: Any?) = log(message, LegibleLogLevel.ERROR)
+        fun debug(message: Any?) = log(message, LegibleLogLevel.DEBUG)
 
-        fun log(message: Any?, level: CCLogLevel) {
+        fun log(message: Any?, level: LegibleLogLevel) {
             if(!enabled) return
             if(paused) {
-                pausedMessages.add(CCLogMessage(level, message.toString(), LocalDateTime.now(), getStackTrace(), false))
+                pausedMessages.add(LegibleLogMessage(level, message.toString(), LocalDateTime.now(), getStackTrace(), false))
                 return
             }
             logInternal(message.toString(), level, LocalDateTime.now(), getStackTrace())
         }
 
         //The reason for this is that this way we can take index 3 of stack trace at all times
-        private fun logInternal(message: String, level: CCLogLevel, time: LocalDateTime, currentStackTrace: StackTraceElement) {
-            if(!enabled || filter == CCLogFilter.NONE) return
+        private fun logInternal(message: String, level: LegibleLogLevel, time: LocalDateTime, currentStackTrace: StackTraceElement) {
+            if(!enabled || filter == LegibleLogFilter.NONE) return
             when(filter) {
-                CCLogFilter.ERRORS -> if(level.isNot(CCLogLevel.ERROR)) return
-                CCLogFilter.WARNINGS -> if(level.isNot(CCLogLevel.ERROR, CCLogLevel.WARNING)) return
-                CCLogFilter.INFO -> if(level.isNot(CCLogLevel.ERROR, CCLogLevel.WARNING, CCLogLevel.INFO)) return
+                LegibleLogFilter.ERRORS -> if(level.isNot(LegibleLogLevel.ERROR)) return
+                LegibleLogFilter.WARNINGS -> if(level.isNot(LegibleLogLevel.ERROR, LegibleLogLevel.WARNING)) return
+                LegibleLogFilter.INFO -> if(level.isNot(LegibleLogLevel.ERROR, LegibleLogLevel.WARNING, LegibleLogLevel.INFO)) return
                 else -> {}
             }
 
-            var msg = CCStringUtils.formatDateTimeString(logFormat, time)
+            var msg = DateTimeFormatter.format(logFormat, time)
 
             //Handle %level% and %levelspace%
             level.toString().also {
@@ -90,41 +86,44 @@ class CCLogger {
             msg = msg.replace("%message%", message)
             msg = msg.replace("%newline%", "\n")
 
-            println(level.getAnsiColor() + msg + level.getAnsiReset())
+            println(level.ansiColor + msg + LegibleLogLevel.ANSI_RESET)
 
             var finalMsg = StringEscapeUtils.escapeHtml4(msg).replace(" ", "&nbsp;")
             finalMsg = finalMsg.replace("%newline%", "<br>")
-            if(gitHubCodePathURL != null && (gitHubCodeClassPath == null || gitHubCodeClassPath.isNullOrEmpty() || currentStackTrace.className.contains(gitHubCodeClassPath!!))) {
+            if(gitHubCodePathURL != null && (gitHubCodeClassPath == null || gitHubCodeClassPath.isNullOrEmpty() || currentStackTrace.className.contains(
+                    gitHubCodeClassPath!!))) {
                 //TODO: check that this works once the kotlin port of SnipSniper is complete
                 val extension = File(currentStackTrace.fileName).extension
                 val lineNr = currentStackTrace.lineNumber
                 val link = gitHubCodePathURL + currentStackTrace.className.replace("\\.", "/") + ".$extension#L$lineNr"
                 finalMsg = finalMsg.replace(":$lineNr]", ":$lineNr <a href='$link'>@</a>]")
             }
-            htmlLog += "<p style='margin-top:0 white-space: nowrap'><font color='${level.getHTMLColor()}'>${finalMsg}</font></p>"
+            htmlLog += "<p style='margin-top:0 white-space: nowrap'><font color='${level.htmlColor}'>${finalMsg}</font></p>"
             console?.update()
             msg += "\n"
             writeToFile(msg)
         }
 
-        fun logStacktrace(throwable: Exception, level: CCLogLevel) = logStacktrace(message = null, throwable = throwable, level = level)
-        fun logStacktrace(throwable: Throwable, level: CCLogLevel) = logStacktrace(message = null, throwable = throwable, level = level)
-        fun logStacktrace(message: String? = null, exception: Exception, level: CCLogLevel) = logStacktrace(message, throwable = exception, level)
-        fun logStacktrace(message: String? = null, throwable: Throwable, level: CCLogLevel) = logStacktraceInternal(message ?: throwable.message ?: "No message", ExceptionUtils.getStackTrace(throwable), level)
+        fun logStacktrace(throwable: Exception, level: LegibleLogLevel) = logStacktrace(message = null, throwable = throwable, level = level)
+        fun logStacktrace(throwable: Throwable, level: LegibleLogLevel) = logStacktrace(message = null, throwable = throwable, level = level)
+        fun logStacktrace(message: String? = null, exception: Exception, level: LegibleLogLevel) = logStacktrace(message, throwable = exception, level)
+        fun logStacktrace(message: String? = null, throwable: Throwable, level: LegibleLogLevel) = logStacktraceInternal(message ?: throwable.message ?: "No message", ExceptionUtils.getStackTrace(throwable), level)
 
-        private fun logStacktraceInternal(message: String?, stackTraceString: String, level: CCLogLevel) {
+        private fun logStacktraceInternal(message: String?, stackTraceString: String, level: LegibleLogLevel) {
             if(!enabled) return
 
             if(message != null) log(message, level)
             if(paused) {
-                pausedMessages.add(CCLogMessage(level, stackTraceString, LocalDateTime.now(), null, true))
+                pausedMessages.add(LegibleLogMessage(level, stackTraceString, LocalDateTime.now(), null, true))
                 return
             }
 
-            println(level.getAnsiColor() + stackTraceString + level.getAnsiReset())
+            println(level.ansiColor + stackTraceString + LegibleLogLevel.ANSI_RESET)
             writeToFile(stackTraceString)
-            val htmlEscaped = StringEscapeUtils.escapeHtml4(stackTraceString).replace("\n", "<br>").replace("\t", "&nbsp;".repeat(tabSpaces))
-            htmlLog += "<p style='margin-top:0 white-space: nowrap'><font color='${level.getHTMLColor()}'>${htmlEscaped}</font></p>"
+            val htmlEscaped = StringEscapeUtils.escapeHtml4(stackTraceString).replace("\n", "<br>").replace("\t", "&nbsp;".repeat(
+                tabSpaces
+            ))
+            htmlLog += "<p style='margin-top:0 white-space: nowrap'><font color='${level.htmlColor}'>${htmlEscaped}</font></p>"
             htmlLog += "<br>"
         }
 
@@ -153,8 +152,8 @@ class CCLogger {
                 } catch (ioException: IOException) {
                     val path = logFile!!.absolutePath
                     logFile = null
-                    log("Could not write to logfile at \"$path\". Disabling logFile & Printing to console as well just in case!", CCLogLevel.ERROR)
-                    logStacktrace(ioException, CCLogLevel.ERROR)
+                    log("Could not write to logfile at \"$path\". Disabling logFile & Printing to console as well just in case!", LegibleLogLevel.ERROR)
+                    logStacktrace(ioException, LegibleLogLevel.ERROR)
                 }
             } else {
                 preFileMessages.add(message)
@@ -172,9 +171,9 @@ class CCLogger {
             return stackTrace[startIndex]
         }
 
-        fun enableDebugConsole(enabled: Boolean) {
+        fun enableConsole(enabled: Boolean) {
             if(enabled) {
-                if(console == null) console = CCDebugConsole()
+                if(console == null) console = LegibleConsole()
                 console?.update()
             } else {
                 console?.isVisible = false

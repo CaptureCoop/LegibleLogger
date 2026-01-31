@@ -1,4 +1,4 @@
-package org.capturecoop.cclogger
+package org.capturecoop.legiblelogger
 
 import java.awt.Color
 import java.awt.Desktop
@@ -6,28 +6,32 @@ import java.awt.Font
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 import java.awt.event.*
+import javax.imageio.ImageIO
 import javax.swing.*
 import javax.swing.event.HyperlinkEvent
 
-class CCDebugConsole: JFrame() {
+class LegibleConsole(
+    private var fontSize: Int = 20,
+    title: String = "LegibleConsole",
+    font: Font = Font("Consolas", Font.PLAIN, fontSize)
+): JFrame() {
     private val content = JTextPane()
     private val listeners = ArrayList<WindowListener>()
-    private var fontSize = 20
     private val scrollSpeed = 20
     private val keys = Array(4096) { false }
 
     init {
-        title = "Debug Console"
+        this.title = title
         defaultCloseOperation = DO_NOTHING_ON_CLOSE
         Toolkit.getDefaultToolkit().screenSize.also {
             setSize(it.width / 2, it.height / 2)
         }
-        iconImage = CCLogger.icon
+        iconImage = ImageIO.read(LegibleConsole::class.java.getResourceAsStream("/org/capturecoop/legiblelogger/icon.png"))
         content.isOpaque = true
         content.contentType = "text/html"
         content.isEditable = false
         content.background = Color.BLACK
-        content.font = Font("Consolas", Font.PLAIN, fontSize)
+        content.font = font
         //https://github.com/JFormDesigner/FlatLaf/issues/165
         //This fixes an issue with the fonts being wonky and unable to change
         content.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, true)
@@ -45,7 +49,7 @@ class CCDebugConsole: JFrame() {
                         1 -> fontSize--
                     }
                 } else {
-                    scrollPane.verticalScrollBar.value = scrollPane.verticalScrollBar.value + (e.wheelRotation * scrollSpeed)
+                    scrollPane.verticalScrollBar.value += (e.wheelRotation * scrollSpeed)
                 }
                 content.font = Font(content.font.name, Font.PLAIN, fontSize)
             }
@@ -94,7 +98,7 @@ class CCDebugConsole: JFrame() {
     }
 
     fun update() {
-        content.text = "<html>${CCLogger.htmlLog}</html>"
+        content.text = "<html>${LegibleLogger.htmlLog}</html>" //TODO: Save this in the console? Make the console completly standalone from the logger
         repaint()
     }
 }
