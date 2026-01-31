@@ -1,4 +1,4 @@
-# CCLogger
+# LegibleLogger
 Logging library
 
 ## Debug Console
@@ -9,20 +9,7 @@ We personally use FlatLaf, which works great when used with the Debug Console.
 
 ## How to use with Gradle:
 
-build.gradle:
-```
-dependencies {
-    implementation 'org.capturecoop:CCLogger:VERSION'
-}
-```
-settings.gradle:
-```
-sourceControl {
-    gitRepository("https://github.com/CaptureCoop/CCLogger.git") {
-        producesModule("org.capturecoop:CCLogger")
-    }
-}
-```
+Coming Soon
 
 ## Setup in code
 
@@ -50,13 +37,13 @@ You can leave that away and the @ will be added to every class.
 
 * [Apache Commons Text](https://mvnrepository.com/artifact/org.apache.commons/commons-text)
 * [Apache Commons Lang](https://mvnrepository.com/artifact/org.apache.commons/commons-lang)
-* [CCUtils](https://github.com/capturecoop/ccutils)
+* [DefaultDepot](https://github.com/capturecoop/defaultdepot)
 
 ## License
 
 MIT License
 
-Copyright (c) 2022 CaptureCoop.org
+Copyright (c) 2026 CaptureCoop.org
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
